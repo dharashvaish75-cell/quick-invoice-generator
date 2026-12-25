@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Invoice &amp; Quote Builder</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="toolbar no-print">
+      <div>
+        <h1>Quick Invoice &amp; Quote Builder</h1>
+        <p class="subtitle">Create clean, print-ready PDF invoices and quotations in your browser.</p>
+      </div>
+      <div class="toolbar-actions">
+        <button id="sampleBtn" class="btn btn-secondary" type="button">Load Sample</button>
+        <button id="resetBtn" class="btn btn-danger" type="button">Clear</button>
+        <button id="printBtn" class="btn btn-primary" type="button">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="editor-panel no-print">
+        <div class="panel-section">
+          <h2>Document Settings</h2>
+          <div class="two-col">
+            <div class="field">
+              <label for="docType">Document Type</label>
+              <select id="docType">
+                <option value="INVOICE">Invoice</option>
+                <option value="QUOTATION">Quotation</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="currency">Currency</label>
+              <select id="currency">
+                <option value="₹">INR (₹)</option>
+                <option value="$">USD ($)</option>
+                <option value="€">EUR (€)</option>
+                <option value="£">GBP (£)</option>
+              </select>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="docNumber">Document #</label>
+              <input type="text" id="docNumber" value="INV-2026-001" />
+            </div>
+            <div class="field">
+              <label for="issueDate">Issue Date</label>
+              <input type="date" id="issueDate" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="dueDate">Due / Valid Until Date</label>
+            <input type="date" id="dueDate" />
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2>From (Your Business)</h2>
+          <div class="field">
+            <label for="fromName">Business / Sender Name</label>
+            <input type="text" id="fromName" placeholder="Your Company Name" />
+          </div>
+          <div class="field">
+            <label for="fromDetails">Address, Phone, Email / GSTIN</label>
+            <textarea id="fromDetails" rows="3" placeholder="Street address, City&#10;Phone | email@example.com"></textarea>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2>Bill To (Client)</h2>
+          <div class="field">
+            <label for="toName">Client / Organization Name</label>
+            <input type="text" id="toName" placeholder="Client Name" />
+          </div>
+          <div class="field">
+            <label for="toDetails">Client Address &amp; Contact</label>
+            <textarea id="toDetails" rows="3" placeholder="Client address&#10;Phone | email@client.com"></textarea>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-row">
+            <h2>Line Items</h2>
+            <button id="addItemBtn" class="btn btn-secondary btn-sm" type="button">+ Add Item</button>
+          </div>
+          <div id="itemsEditor" class="items-editor"></div>
+        </div>
+
+        <div class="panel-section">
+          <h2>Tax &amp; Discount</h2>
+          <div class="two-col">
+            <div class="field">
+              <label for="discountRate">Discount (%)</label>
+              <input type="number" id="discountRate" min="0" max="100" step="0.5" value="0" />
+            </div>
+            <div class="field">
+              <label for="taxRate">Tax / GST (%)</label>
+              <input type="number" id="taxRate" min="0" max="100" step="0.5" value="18" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="notes">Payment Terms / Bank or UPI Details</label>
+            <textarea id="notes" rows="3" placeholder="Payment due within 7 days. UPI / Bank transfer details..."></textarea>
+          </div>
+        </div>
+      </aside>
+
+      <main class="preview-wrapper">
+        <article class="invoice-sheet" id="invoiceSheet">
+          <div class="inv-header">
+            <div>
+              <div class="inv-brand" id="pvFromName">Your Business Name</div>
+              <pre class="inv-meta-text" id="pvFromDetails">Your Address &amp; Contact Details</pre>
+            </div>
+            <div class="inv-title-block">
+              <div class="inv-doc-type" id="pvDocType">INVOICE</div>
+              <div class="inv-doc-meta">
+                <div><span>Number:</span> <strong id="pvDocNumber">INV-2026-001</strong></div>
+                <div><span>Date:</span> <strong id="pvIssueDate">-</strong></div>
+                <div><span>Due Date:</span> <strong id="pvDueDate">-</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="inv-bill-to">
+            <div class="inv-section-label">Bill To</div>
+            <div class="inv-client-name" id="pvToName">Client Name</div>
+            <pre class="inv-meta-text" id="pvToDetails">Client Address &amp; Contact</pre>
+          </div>
+
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th class="col-desc">Description</th>
+                <th class="col-num">Qty</th>
+                <th class="col-num">Rate</th>
+                <th class="col-num">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="pvItemsBody"></tbody>
+          </table>
+
+          <div class="inv-summary">
+            <div class="inv-notes-box">
+              <div class="inv-section-label">Notes &amp; Payment Terms</div>
+              <pre class="inv-meta-text" id="pvNotes">-</pre>
+            </div>
+            <div class="inv-totals">
+              <div class="tot-row">
+                <span>Subtotal</span>
+                <span id="pvSubtotal">₹0.00</span>
+              </div>
+              <div class="tot-row" id="pvDiscountRow">
+                <span>Discount (<span id="pvDiscountRate">0</span>%)</span>
+                <span id="pvDiscountAmt">-₹0.00</span>
+              </div>
+              <div class="tot-row">
+                <span>Tax / GST (<span id="pvTaxRate">18</span>%)</span>
+                <span id="pvTaxAmt">₹0.00</span>
+              </div>
+              <div class="tot-row tot-grand">
+                <span>Total</span>
+                <span id="pvGrandTotal">₹0.00</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
